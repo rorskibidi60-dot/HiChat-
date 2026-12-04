@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HiChat! - Liquid Blue UI</title>
+
+    <!-- KODE FIREBASE SDK & KONFIGURASI -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+      import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+      import { getFirestore, doc, setDoc, getDoc, collection, addDoc, query, onSnapshot, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyDf61pBvwcMiW0pQZ0M6W2G5cDvVSsrvM0",
+        authDomain: "hichat-9be0f.firebaseapp.com",
+        projectId: "hichat-9be0f",
+        storageBucket: "hichat-9be0f.firebasestorage.app",
+        messagingSenderId: "770118880985",
+        appId: "1:770118880985:web:ca49504fdc9e2bd730f8c8",
+        measurementId: "G-HXLC04ZEHS"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      window.firebaseAuth = getAuth(app);
+      window.firebaseDb = getFirestore(app);
+      window.GoogleProvider = new GoogleAuthProvider();
+      window.firebaseFns = { 
+        signInWithEmailAndPassword, 
+        createUserWithEmailAndPassword, 
+        signInWithPopup, 
+        doc, 
+        setDoc, 
+        getDoc, 
+        collection, 
+        addDoc, 
+        query, 
+        onSnapshot, 
+        orderBy,
+        serverTimestamp
+      };
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0284c7 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .glass-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100%;
+            max-height: 750px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0.4; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes slideInLeft {
+            from { transform: translateX(-30%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes itemPopUp {
+            from { transform: translateY(18px) scale(0.96); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        @keyframes bubbleSpring {
+            0% { transform: translateY(15px) scale(0.85); opacity: 0; }
+            70% { transform: translateY(-2px) scale(1.02); opacity: 1; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .anim-slide-right {
+            animation: slideInRight 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .anim-slide-left {
+            animation: slideInLeft 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+        }
+
+        #auth-screen {
+            justify-content: center;
+            padding: 30px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        #auth-screen h2 {
+            margin-bottom: 20px;
+            text-align: center;
+            letter-spacing: 0.5px;
+            color: #38bdf8;
+            text-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        .glass-input {
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 12px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 14px;
+            color: #fff;
+            outline: none;
+            font-size: 15px;
+            transition: all 0.25s ease;
+        }
+
+        .glass-input:focus {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+        }
+
+        .glass-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .glass-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.4), rgba(2, 132, 199, 0.4));
+            border: 1px solid rgba(56, 189, 248, 0.6);
+            border-radius: 14px;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .glass-btn:hover {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+        }
+
+        .glass-btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-google {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            border: none;
+        }
+
+        .switch-text {
+            text-align: center;
+            font-size: 14px;
+            margin-top: 10px;
+            cursor: pointer;
+            color: #bae6fd;
+        }
+
+        .app-header {
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 2;
+        }
+
+        .app-header h3 {
+            color: #38bdf8;
+        }
+
+        .btn-icon {
+            background: rgba(56, 189, 248, 0.2);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            border-radius: 12px;
+            width: 38px;
+            height: 38px;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.15s ease, background 0.2s ease;
+        }
+
+        .btn-icon:active {
+            transform: scale(0.9);
+            background: rgba(56, 189, 248, 0.4);
+        }
+
+        #home-screen {
+            display: none;
+        }
+
+        .friend-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            scroll-behavior: smooth;
+        }
+
+        .friend-list::-webkit-scrollbar, .chat-body::-webkit-scrollbar {
+            width: 4px;
+        }
+        .friend-list::-webkit-scrollbar-thumb, .chat-body::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.3);
+            border-radius: 10px;
+        }
+
+        .friend-item {
+            display: flex;
+            align-items: center;
+            padding: 13px 15px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            cursor: pointer;
+            opacity: 0;
+            animation: itemPopUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .friend-item:hover {
+            background: rgba(56, 189, 248, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(2, 132, 199, 0.2);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+
+        .friend-item:active {
+            transform: scale(0.96);
+            background: rgba(56, 189, 248, 0.25);
+        }
+
+        .avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(56,189,248,0.4), rgba(2,132,199,0.1));
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 18px;
+            color: #e0f2fe;
+            margin-right: 13px;
+            flex-shrink: 0;
+        }
+
+        .friend-info {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .friend-name {
+            font-weight: 600;
+            font-size: 16px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #f0f9ff;
+        }
+
+        .friend-last-msg {
+            font-size: 13px;
+            color: rgba(224, 242, 254, 0.7);
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #chat-screen {
+            display: none;
+        }
+
+        .chat-body {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-bubble {
+            background: rgba(56, 189, 248, 0.25);
+            padding: 10px 15px;
+            border-radius: 16px;
+            border-bottom-right-radius: 4px;
+            align-self: flex-end;
+            max-width: 80%;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            word-wrap: break-word;
+            animation: bubbleSpring 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            color: #f0f9ff;
+        }
+
+        .chat-bubble.incoming {
+            background: rgba(255, 255, 255, 0.1);
+            align-self: flex-start;
+            border-bottom-right-radius: 16px;
+            border-bottom-left-radius: 4px;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .chat-footer {
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.08);
+            display: flex;
+            gap: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .chat-footer input {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        #modal-add {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 10;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .modal-box {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 22px;
+            border-radius: 20px;
+            width: 100%;
+            animation: itemPopUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-box h3 {
+            color: #38bdf8;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-container">
+
+        <!-- 1. HALAMAN LOGIN & DAFTAR -->
+        <div id="auth-screen" class="screen">
+            <h2>HiChat!</h2>
+            <p style="text-align: center; color: #bae6fd; font-size: 14px; margin-bottom: 20px;">Ngobrol asyik dengan ID unikmu</p>
+            
+            <input type="text" id="username-input" class="glass-input" placeholder="Buat Username Kamu" style="display: none;">
+            <input type="email" id="email-input" class="glass-input" placeholder="Email">
+            <input type="password" id="password-input" class="glass-input" placeholder="Password">
+            
+            <button class="glass-btn" id="main-action-btn" onclick="prosesAuth()">Masuk</button>
+            <button class="glass-btn btn-google" onclick="loginGoogle()">Lanjut dengan Google</button>
+            
+            <p class="switch-text" onclick="toggleAuthMode()" id="switch-mode-text">Belum punya akun? <b>Daftar dulu</b></p>
+        </div>
+
+        <!-- 2. HALAMAN UTAMA (DAFTAR TEMAN) -->
+        <div id="home-screen" class="screen">
+            <div class="app-header">
+                <div>
+                    <h3 id="my-username">HiChat User</h3>
+                    <small id="my-id" style="color: #bae6fd;">ID: -</small>
+                </div>
+                <button class="btn-icon" onclick="bukaModal()" title="Tambah Teman">+</button>
+            </div>
+
+            <div class="friend-list" id="friend-list-box">
+                <!-- Daftar teman dinamis -->
+            </div>
+        </div>
+
+        <!-- 3. HALAMAN RUANG CHAT REAL-TIME -->
+        <div id="chat-screen" class="screen">
+            <div class="app-header">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="btn-icon" onclick="kembaliKeHome()" style="width: 34px; height: 34px; font-size: 16px;">←</button>
+                    <div>
+                        <h4 id="chat-friend-name" style="color: #f0f9ff;">Nama Teman</h4>
+                        <small id="chat-friend-id" style="color: #bae6fd;">ID: -</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-body" id="chat-messages"></div>
+
+            <div class="chat-footer">
+                <input type="text" id="pesan-input" class="glass-input" placeholder="Ketik pesan..." onkeypress="if(event.key === 'Enter') kirimPesan()">
+                <button class="glass-btn" style="width: auto; padding: 0 18px; margin: 0;" onclick="kirimPesan()">Kirim</button>
+            </div>
+        </div>
+
+        <!-- MODAL TAMBAH TEMAN -->
+        <div id="modal-add">
+            <div class="modal-box">
+                <h3>Tambah Teman Baru</h3>
+                <p style="font-size: 13px; color: #bae6fd; margin: 8px 0 12px;">Masukkan ID unik temanmu:</p>
+                <input type="text" id="friend-id-input" class="glass-input" placeholder="Contoh: USR-4512">
+                <input type="text" id="friend-name-input" class="glass-input" placeholder="Nama / Username Teman">
+                <button class="glass-btn" onclick="tambahTeman()">Tambahkan ke Daftar</button>
+                <button class="glass-btn" style="background: rgba(239, 68, 68, 0.3); border-color: rgba(239, 68, 68, 0.5);" onclick="tutupModal()">Batal</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let isRegister = false;
+        let currentUserUid = null;
+        let currentChatId = null;
+        let unsubscribeChat = null;
+        let temanAktif = null;
+
+        let daftarTeman = [
+            { id: 'USR-1024', nama: 'Budi_Santoso', pesanTerakhir: 'Halo bro, UI birunya keren!' },
+            { id: 'USR-8831', nama: 'Siti_Aisyah', pesanTerakhir: 'Bagi ID kamu dong' }
+        ];
+
+        window.toggleAuthMode = function() {
+            isRegister = !isRegister;
+            document.getElementById('main-action-btn').innerText = isRegister ? "Daftar Sekarang" : "Masuk";
+            document.getElementById('username-input').style.display = isRegister ? "block" : "none";
+            document.getElementById('switch-mode-text').innerHTML = isRegister ? "Sudah punya akun? <b>Masuk</b>" : "Belum punya akun? <b>Daftar dulu</b>";
+        }
+
+        window.prosesAuth = async function() {
+            let email = document.getElementById('email-input').value;
+            let password = document.getElementById('password-input').value;
+            let username = document.getElementById('username-input').value;
+
+            if (!email || !password) return alert("Email dan Password wajib diisi!");
+
+            try {
+                if (isRegister) {
+                    if (!username) return alert("Username wajib diisi saat daftar!");
+                    let userCredential = await window.firebaseFns.createUserWithEmailAndPassword(window.firebaseAuth, email, password);
+                    let user = userCredential.user;
+                    let myId = 'USR-' + Math.floor(1000 + Math.random() * 9000);
+
+                    await window.firebaseFns.setDoc(window.firebaseFns.doc(window.firebaseDb, "users", user.uid), {
+                        uid: user.uid,
+                        username: username,
+                        email: email,
+                        chatId: myId
+                    });
+                    masukKeHome(user.uid, username, myId);
+                } else {
+                    let userCredential = await window.firebaseFns.signInWithEmailAndPassword(window.firebaseAuth, email, password);
+                    let user = userCredential.user;
+                    let userDoc = await window.firebaseFns.getDoc(window.firebaseFns.doc(window.firebaseDb, "users", user.uid));
+                    if (userDoc.exists()) {
+                        masukKeHome(user.uid, userDoc.data().username, userDoc.data().chatId);
+                    }
+                }
+            } catch (error) {
+                alert("Gagal: " + error.message);
+            }
+        }
+
+        window.loginGoogle = async function() {
+            try {
+                let result = await window.firebaseFns.signInWithPopup(window.firebaseAuth, window.GoogleProvider);
+                let user = result.user;
+                let userRef = window.firebaseFns.doc(window.firebaseDb, "users", user.uid);
+                let userDoc = await window.firebaseFns.getDoc(userRef);
+
+                let username, myId;
+                if (userDoc.exists()) {
+                    username = userDoc.data().username;
+                    myId = userDoc.data().chatId;
+                } else {
+                    username = user.displayName || "GoogleUser";
+                    myId = 'USR-' + Math.floor(1000 + Math.random() * 9000);
+                    await window.firebaseFns.setDoc(userRef, {
+                        uid: user.uid,
+                        username: username,
+                        email: user.email,
+                        chatId: myId
+                    });
+                }
+                masukKeHome(user.uid, username, myId);
+            } catch (error) {
+                alert("Login Google Gagal: " + error.message);
+            }
+        }
+
+        function masukKeHome(uid, nama, myId) {
+            currentUserUid = uid;
+            const authScreen = document.getElementById('auth-screen');
+            const homeScreen = document.getElementById('home-screen');
+
+            authScreen.style.display = 'none';
+            homeScreen.style.display = 'flex';
+            homeScreen.classList.add('anim-slide-right');
+
+            document.getElementById('my-username').innerText = nama;
+            document.getElementById('my-id').innerText = 'ID Kamu: ' + myId;
+
+            renderDaftarTeman();
+        }
+
+        function renderDaftarTeman() {
+            let box = document.getElementById('friend-list-box');
+            box.innerHTML = '';
+
+            daftarTeman.forEach((teman, index) => {
+                let item = document.createElement('div');
+                item.className = 'friend-item';
+                item.style.animationDelay = `${index * 0.06}s`;
+                item.onclick = () => bukaChat(teman);
+
+                item.innerHTML = `
+                    <div class="avatar">${teman.nama.charAt(0).toUpperCase()}</div>
+                    <div class="friend-info">
+                        <div class="friend-name">${teman.nama} <small style="font-weight:normal; opacity:0.7;">(${teman.id})</small></div>
+                        <div class="friend-last-msg">${teman.pesanTerakhir}</div>
+                    </div>
+                `;
+                box.appendChild(item);
+            });
+        }
+
+        window.bukaModal = function() {
+            document.getElementById('modal-add').style.display = 'flex';
+        }
+
+        window.tutupModal = function() {
+            document.getElementById('modal-add').style.display = 'none';
+        }
+
+        window.tambahTeman = function() {
+            let id = document.getElementById('friend-id-input').value.trim();
+            let nama = document.getElementById('friend-name-input').value.trim() || "User_" + id;
+
+            if (!id) return alert("Masukkan ID teman dulu!");
+
+            daftarTeman.unshift({
+                id: id,
+                nama: nama,
+                pesanTerakhir: 'Teman baru ditambahkan'
+            });
+
+            renderDaftarTeman();
+            tutupModal();
+            document.getElementById('friend-id-input').value = '';
+            document.getElementById('friend-name-input').value = '';
+        }
+
+        function bukaChat(teman) {
+            temanAktif = teman;
+            const homeScreen = document.getElementById('home-screen');
+            const chatScreen = document.getElementById('chat-screen');
+
+            homeScreen.style.display = 'none';
+            chatScreen.style.display = 'flex';
+            chatScreen.classList.remove('anim-slide-right');
+            void chatScreen.offsetWidth;
+            chatScreen.classList.add('anim-slide-right');
+
+            document.getElementById('chat-friend-name').innerText = teman.nama;
+            document.getElementById('chat-friend-id').innerText = teman.id;
+
+            // Buat ID unik ruangan chat gabungan dari kedua user
+            currentChatId = [currentUserUid, teman.id].sort().join('_');
+            muatPesanRealtime(currentChatId);
+        }
+
+        function muatPesanRealtime(chatId) {
+            let body = document.getElementById('chat-messages');
+            body.innerHTML = '';
+
+            if (unsubscribeChat) unsubscribeChat(); // Hentikan listener lama jika ada
+
+            let q = window.firebaseFns.query(
+                window.firebaseFns.collection(window.firebaseDb, "chats", chatId, "messages"),
+                window.firebaseFns.orderBy("createdAt", "asc")
+            );
+
+            unsubscribeChat = window.firebaseFns.onSnapshot(q, (snapshot) => {
+                body.innerHTML = '';
+                snapshot.forEach((docSnap) => {
+                    let msg = docSnap.data();
+                    let bubble = document.createElement('div');
+                    bubble.className = msg.senderUid === currentUserUid ? 'chat-bubble' : 'chat-bubble incoming';
+                    bubble.innerText = msg.text;
+                    body.appendChild(bubble);
+                });
+                body.scrollTop = body.scrollHeight;
+            });
+        }
+
+        window.kembaliKeHome = function() {
+            if (unsubscribeChat) unsubscribeChat();
+            const homeScreen = document.getElementById('home-screen');
+            const chatScreen = document.getElementById('chat-screen');
+
+            chatScreen.style.display = 'none';
+            homeScreen.style.display = 'flex';
+            renderDaftarTeman();
+        }
+
+        window.kirimPesan = async function() {
+            let input = document.getElementById('pesan-input');
+            let teks = input.value.trim();
+            if (!teks || !currentChatId) return;
+
+            try {
+                await window.firebaseFns.addDoc(window.firebaseFns.collection(window.firebaseDb, "chats", currentChatId, "messages"), {
+                    text: teks,
+                    senderUid: currentUserUid,
+                    createdAt: window.firebaseFns.serverTimestamp()
+                });
+                input.value = '';
+            } catch (error) {
+                alert("Gagal kirim pesan: " + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
